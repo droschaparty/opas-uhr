@@ -3,7 +3,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '1';            // bump together with version.txt to make the iPad reload new code
+  var APP_VERSION = '2';            // bump together with version.txt to make the iPad reload new code
   var REFRESH_MS = 10 * 60 * 1000;  // look for new settings every 10 minutes
   var STALE_MS = 24 * 60 * 60 * 1000;
   var STORE_SETTINGS = 'opasUhr.settings';
@@ -16,6 +16,7 @@
 
   var settings = null;
   var holdTimer = null;
+  var holding = null;   // the button being held, if any
   var currentTargetId = null;
 
   // ---------- small helpers ----------
@@ -91,23 +92,33 @@
     });
   }
 
-  // ---------- grandma's "done" marks, per day ----------
-  function loadDone() {
-    try { return JSON.parse(load(STORE_DONE) || '{}') || {}; } catch (e) { return {}; }
+  // ---------- grandma's "done" marks, per day, in the order she pressed them ----------
+  function todaysDone(d) {
+    var all;
+    try { all = JSON.parse(load(STORE_DONE) || '{}') || {}; } catch (e) { all = {}; }
+    var list = all[dayKey(d)];
+    if (!list) return [];
+    if (list instanceof Array) return list;
+    var out = [];                      // older format: { mealId: true }
+    for (var k in list) if (list.hasOwnProperty(k) && list[k]) out.push(k);
+    return out;
   }
-  function markDone(mealId) {
-    var all = loadDone();
-    var today = dayKey(now());
+  function saveTodaysDone(list) {
     var keep = {};
-    keep[today] = all[today] || {};   // forget older days
-    keep[today][mealId] = true;
+    keep[dayKey(now())] = list;        // older days are forgotten
     store(STORE_DONE, JSON.stringify(keep));
   }
-  function isDone(mealId, d) {
-    var all = loadDone();
-    var day = all[dayKey(d)];
-    return !!(day && day[mealId]);
+  function markDone(mealId) {
+    var list = todaysDone(now());
+    if (list.indexOf(mealId) < 0) list.push(mealId);
+    saveTodaysDone(list);
   }
+  function undoLast() {
+    var list = todaysDone(now());
+    list.pop();
+    saveTodaysDone(list);
+  }
+  function isDone(mealId, d) { return todaysDone(d).indexOf(mealId) >= 0; }
 
   // ---------- what to show ----------
   function compute(d) {
@@ -243,40 +254,50 @@
 
     // Keep the button pointed at the meal that is on screen
     currentTargetId = r.target ? r.target.id : null;
-    var btn = $('doneBtn');
-    if (!holdTimer) btn.className = currentTargetId ? '' : 'hidden';
+    if (!holding) {
+      resetFill($('doneBtn'));
+      resetFill($('undoBtn'));
+      $('doneBtn').className = currentTargetId ? 'holdBtn' : 'holdBtn hidden';
+      $('undoBtn').className = todaysDone(d).length ? 'holdBtn' : 'holdBtn hidden';
+    }
   }
 
-  // ---------- grandma's button: hold for 3 seconds ----------
+  // ---------- grandma's buttons: hold for 3 seconds ----------
   function holdSeconds() {
     var s = settings && settings.grandmaButton && settings.grandmaButton.holdSeconds;
     return s > 0 ? s : 3;
   }
-  function startHold(e) {
-    if (e && e.preventDefault) e.preventDefault();
-    if (!currentTargetId || holdTimer) return;
-    var mealId = currentTargetId;
+  function startHold(btn, action) {
+    if (holding) return;
+    if (btn.className.indexOf('hidden') >= 0) return;
     var secs = holdSeconds();
-    var fill = $('doneFill');
-    fill.style.webkitTransitionDuration = secs + 's';
-    fill.style.transitionDuration = secs + 's';
-    $('doneBtn').className = 'holding';
+    var fill = btn.getElementsByTagName('span')[0];
+    fill.style.webkitTransition = 'height ' + secs + 's linear';
+    fill.style.transition = 'height ' + secs + 's linear';
+    holding = btn;
+    btn.className = 'holdBtn holding';
     holdTimer = setTimeout(function () {
       holdTimer = null;
-      markDone(mealId);
-      $('doneBtn').className = '';
+      holding = null;
+      action();
       render();
     }, secs * 1000);
   }
+  function resetFill(btn) {
+    var fill = btn.getElementsByTagName('span')[0];
+    fill.style.webkitTransition = 'none';
+    fill.style.transition = 'none';
+  }
   function cancelHold() {
-    if (!holdTimer) return;
+    if (!holding) return;
     clearTimeout(holdTimer);
     holdTimer = null;
-    $('doneBtn').className = currentTargetId ? '' : 'hidden';
+    holding = null;
+    render();
   }
-  function wireButton() {
-    var btn = $('doneBtn');
-    btn.addEventListener('touchstart', startHold, false);
+  function wireHold(btn, action) {
+    function down(e) { if (e && e.preventDefault) e.preventDefault(); startHold(btn, action); }
+    btn.addEventListener('touchstart', down, false);
     btn.addEventListener('touchend', cancelHold, false);
     btn.addEventListener('touchcancel', cancelHold, false);
     btn.addEventListener('touchmove', function (e) {
@@ -286,10 +307,20 @@
       if (t.clientX < rect.left || t.clientX > rect.right || t.clientY < rect.top || t.clientY > rect.bottom) cancelHold();
     }, false);
     // mouse, for testing on a computer
-    btn.addEventListener('mousedown', startHold, false);
+    btn.addEventListener('mousedown', down, false);
     btn.addEventListener('mouseup', cancelHold, false);
     btn.addEventListener('mouseleave', cancelHold, false);
     btn.addEventListener('contextmenu', function (e) { e.preventDefault(); }, false);
+  }
+  function wireButtons() {
+    wireHold($('doneBtn'), function () { if (currentTargetId) markDone(currentTargetId); });
+    wireHold($('undoBtn'), undoLast);
+  }
+
+  // ---------- "it's running" dot: one step per second, one lap per minute ----------
+  function tick() {
+    var sec = new Date().getSeconds();
+    $('orbitDot').setAttribute('transform', 'rotate(' + (sec * 6) + ' 42 42)');
   }
 
   // ---------- fit the 1024x768 design to whatever screen it is on ----------
@@ -306,7 +337,7 @@
   // ---------- start ----------
   function start() {
     buildClockFace();
-    wireButton();
+    wireButtons();
     loadStoredSettings();
     fit();
     render();
@@ -318,6 +349,8 @@
     document.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
 
     setInterval(render, 15000);
+    tick();
+    setInterval(tick, 1000);
     setInterval(refreshSettings, REFRESH_MS);
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden) { render(); refreshSettings(); }

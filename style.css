@@ -65,10 +65,10 @@ html, body {
 
 #dayline {
   margin: 0;
-  font-size: 84px;
-  line-height: 1.05;
-  font-weight: 700;
-  letter-spacing: -0.5px;
+  font-size: 36px;
+  line-height: 1.2;
+  font-weight: 400;
+  color: var(--muted);
   padding-right: 320px;
 }
 
@@ -87,11 +87,12 @@ html, body {
   display: flex;
   -webkit-flex-direction: column;
   flex-direction: column;
-  -webkit-justify-content: center;
-  justify-content: center;
+  -webkit-justify-content: flex-end;
+  justify-content: flex-end;
+  padding-bottom: 36px;
 }
-#leadIn { margin: 0; font-size: 40px; line-height: 1.15; color: var(--muted); }
-#headline { margin: 0; font-size: 80px; line-height: 1.05; font-weight: 700; }
+#leadIn { margin: 0; font-size: 44px; line-height: 1.15; color: var(--muted); }
+#headline { margin: 0; font-size: 104px; line-height: 1.05; font-weight: 700; }
 
 #barRow {
   margin-top: 24px;
@@ -153,10 +154,25 @@ html, body {
 #infoLines p { margin: 0; }
 #timeText { color: var(--fg); }
 
-/* Grandma's button: round checkmark, hold 3 seconds */
-#doneBtn {
+/* Grandma's buttons: round checkmark (meal done) and undo arrow, both need a 3 s hold */
+#controls {
   -webkit-flex: none;
   flex: none;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+}
+#doneWrap { position: relative; width: 84px; height: 84px; margin-right: -12px; margin-bottom: -12px; }
+#doneWrap #doneBtn { position: absolute; left: 12px; top: 12px; }
+#undoBtn { margin-right: 20px; }
+
+/* "It's running" dot: steps once a second, one lap per minute (driven by clock.js, so it stops if the page hangs) */
+#pulse { position: absolute; left: 0; top: 0; }
+#pulse .orbitTrack { fill: none; stroke: var(--muted); stroke-width: 1; opacity: 0.25; }
+#orbitDot { fill: var(--muted); opacity: 0.7; }
+
+.holdBtn {
   position: relative;
   overflow: hidden;
   width: 60px;
@@ -170,17 +186,17 @@ html, body {
   outline: none;
   cursor: pointer;
 }
-#doneBtn svg { position: relative; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
-#doneFill {
+.holdBtn svg { position: relative; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
+.holdFill {
   position: absolute;
   left: 0; right: 0; bottom: 0;
   height: 0;
   background: var(--fill);
   opacity: 0.35;
 }
-#doneBtn.holding { border-style: solid; border-color: var(--fg); color: var(--fg); }
-#doneBtn.holding #doneFill { height: 100%; -webkit-transition: height 3s linear; transition: height 3s linear; }
-#doneBtn.hidden { visibility: hidden; }
+.holdBtn.holding { border-style: solid; border-color: var(--fg); color: var(--fg); }
+.holdBtn.holding .holdFill { height: 100%; -webkit-transition: height 3s linear; transition: height 3s linear; }
+.holdBtn.hidden { visibility: hidden; }
 
 /* Tiny marker for Marvin: settings could not be refreshed for a long time */
 #staleDot {

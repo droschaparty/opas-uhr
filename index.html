@@ -14,7 +14,7 @@
 <body>
 <div id="stage">
   <div id="screen" class="theme-morning">
-    <h1 id="dayline"><span id="dayWord">&nbsp;</span><br><span id="periodWord">&nbsp;</span></h1>
+    <h1 id="dayline"><span id="dayWord">&nbsp;</span> <span id="periodWord">&nbsp;</span></h1>
 
     <svg id="clock" width="304" height="304" viewBox="0 0 120 120" aria-hidden="true">
       <circle class="dial" cx="60" cy="60" r="40"></circle>
@@ -67,10 +67,22 @@
         <p><b id="timeText"></b>&nbsp;&nbsp;·&nbsp;&nbsp;<span id="dateText"></span></p>
         <p id="apptText"></p>
       </div>
-      <button type="button" id="doneBtn" aria-label="Mahlzeit erledigt, 3 Sekunden gedrückt halten">
-        <span id="doneFill"></span>
-        <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
-      </button>
+      <div id="controls">
+        <button type="button" id="undoBtn" class="holdBtn hidden" aria-label="Rückgängig, 3 Sekunden gedrückt halten">
+          <span class="holdFill"></span>
+          <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"></path><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"></path></svg>
+        </button>
+        <div id="doneWrap">
+          <svg id="pulse" width="84" height="84" viewBox="0 0 84 84" aria-hidden="true">
+            <circle class="orbitTrack" cx="42" cy="42" r="38"></circle>
+            <circle id="orbitDot" cx="42" cy="4" r="4.5"></circle>
+          </svg>
+          <button type="button" id="doneBtn" class="holdBtn" aria-label="Mahlzeit erledigt, 3 Sekunden gedrückt halten">
+            <span class="holdFill"></span>
+            <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+          </button>
+        </div>
+      </div>
     </div>
 
     <div id="staleDot" title="Keine neuen Daten"></div>
