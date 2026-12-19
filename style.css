@@ -87,15 +87,14 @@ html, body {
   display: flex;
   -webkit-flex-direction: column;
   flex-direction: column;
-  -webkit-justify-content: center;
-  justify-content: center;
-  padding-top: 230px;
-  padding-bottom: 10px;
+  -webkit-justify-content: flex-end;
+  justify-content: flex-end;
+  padding-bottom: 28px;
 }
 #leadIn { margin: 0; font-size: 44px; line-height: 1.15; color: var(--muted); }
 /* The meal word itself is the progress bar: pale word, coloured part grows from the left */
 #barRow {
-  margin-top: 8px;
+  margin-top: 20px;
   display: -webkit-flex;
   display: flex;
   -webkit-align-items: center;
@@ -103,7 +102,10 @@ html, body {
 }
 #word {
   position: relative;
-  font-size: 116px;
+  display: inline-block;
+  -webkit-align-self: flex-start;
+  align-self: flex-start;
+  font-size: 104px;
   line-height: 1.1;
   font-weight: 700;
   white-space: nowrap;
@@ -124,12 +126,30 @@ html, body {
 .nobar #headline { opacity: 1; }
 .nobar #wordClip { display: none; }
 
+#track {
+  -webkit-flex: 1;
+  flex: 1;
+  height: 96px;
+  border-radius: 48px;
+  background: var(--track);
+  overflow: hidden;
+}
+#fill {
+  height: 100%;
+  width: 6%;
+  background: var(--fill);
+  border-radius: 48px;
+  -webkit-transition: width 1s;
+  transition: width 1s;
+}
+.nobar #track { visibility: hidden; }
+
 #badge {
-  width: 144px;
-  height: 144px;
+  width: 152px;
+  height: 152px;
   -webkit-flex: none;
   flex: none;
-  margin-left: 40px;
+  margin-left: -56px;
   position: relative;
   border-radius: 50%;
   background: var(--iconBg);

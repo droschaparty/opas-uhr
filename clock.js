@@ -244,6 +244,7 @@
     setText('apptText', r.apptText);
 
     $('wordClip').style.width = r.fillPct + '%';
+    $('fill').style.width = r.fillPct + '%';
     $('hourHand').setAttribute('transform', 'rotate(' + r.hourDeg + ' 60 60)');
 
     var icons = ['breakfast', 'lunch', 'coffee', 'dinner', 'moon'];
