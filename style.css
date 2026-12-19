@@ -240,3 +240,20 @@ html, body {
 /* Meal icon only appears when it's actually time; before that the circle stays empty */
 #badge .icon.on { display: none; }
 .now #badge .icon.on, .nobar #badge .icon.on { display: inline; }
+
+/* While held, the button grows up and to the left, out from under the finger,
+   so grandma can watch it fill */
+.holdBtn {
+  -webkit-transform-origin: 100% 100%;
+  transform-origin: 100% 100%;
+  -webkit-transition: -webkit-transform 0.25s ease-out;
+  transition: transform 0.25s ease-out;
+  z-index: 1;
+}
+.holdBtn.holding {
+  -webkit-transform: scale(2.8);
+  transform: scale(2.8);
+  z-index: 5;
+  background: var(--bg);
+}
+.holdBtn.holding .holdFill { opacity: 0.6; }
