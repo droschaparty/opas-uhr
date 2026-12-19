@@ -3,7 +3,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '9';            // bump together with version.txt to make the iPad reload new code
+  var APP_VERSION = '10';            // bump together with version.txt to make the iPad reload new code
   var REFRESH_MS = 10 * 60 * 1000;  // look for new settings every 10 minutes
   var STALE_MS = 24 * 60 * 60 * 1000;
   var GLOW_MINUTES = 15;
@@ -162,7 +162,7 @@
     var dayCfg = s.day || {};
     var win = dayCfg.mealWindowMinutes || 45;
     var dayStart = toMin(dayCfg.start) || toMin('06:30');
-    var barMinutes = dayCfg.barMinutes > 0 ? dayCfg.barMinutes : 120;   // bar only shows this long before a meal
+    var barMinutes = dayCfg.barMinutes > 0 ? dayCfg.barMinutes : 90;    // bar only shows this long before a meal (1.5 h)
     var bed = toMin(dayCfg.bedtime) || toMin('20:00');   // from this time on: good-night screen
     var mins = d.getHours() * 60 + d.getMinutes();
     var h = d.getHours();
@@ -196,14 +196,14 @@
       r.target = current;
       r.leadIn = T('now', 'Jetzt gibt\u2019s'); r.headline = current.name; r.fillPct = 100; r.icon = current.id;
     } else if (!next || next.t - mins > barMinutes) {
-      // No meal in the next 2 hours (or none left today): no bar. The time in words takes the big spot.
+      // No meal in the next 1.5 hours (or none left today): no bar. The time in words takes the big spot.
       r.free = true; r.showBar = false; r.icon = null;
       r.leadIn = ''; r.headline = timeInWords(d);
     } else {
       r.target = next;
       var start = dayStart;
       for (i = 0; i < allEnds.length; i++) if (allEnds[i] <= mins && allEnds[i] > start) start = allEnds[i];
-      if (next.t - barMinutes > start) start = next.t - barMinutes;   // the bar fills over the last 2 hours at most
+      if (next.t - barMinutes > start) start = next.t - barMinutes;   // the bar fills over the last 1.5 hours at most
       var end = next.t;
       var f = end > start ? (mins - start) / (end - start) : 1;
       r.fillPct = Math.max(6, Math.round(Math.max(0, Math.min(1, f)) * 100));

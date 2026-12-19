@@ -22,7 +22,7 @@
     "start": "06:30",
     "bedtime": "20:00",
     "mealWindowMinutes": 30,
-    "barMinutes": 120,
+    "barMinutes": 90,
     "showFromDays": 10
   },
 
