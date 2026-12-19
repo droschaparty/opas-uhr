@@ -1,0 +1,30 @@
+{
+  "_hinweis": "Only Marvin edits this file. Times are 24h HH:MM, dates are YYYY-MM-DD. The iPad picks up changes within about 10 minutes.",
+
+  "meals": [
+    { "id": "breakfast", "name": "Frühstück",   "time": "08:30" },
+    { "id": "lunch",     "name": "Mittagessen", "time": "11:30", "notBefore": "11:00" },
+    { "id": "coffee",    "name": "Kaffee",      "time": "15:00" },
+    { "id": "dinner",    "name": "Abendessen",  "time": "17:30" }
+  ],
+
+  "plans": [
+    { "date": "2026-12-20", "meal": "lunch", "text": "Heute im Gasthaus:" }
+  ],
+
+  "appointments": [
+    { "date": "2026-12-24", "name": "Heiliger Abend" },
+    { "date": "2026-12-25", "name": "Christtag" },
+    { "date": "2027-01-19", "name": "Opas Geburtstag" }
+  ],
+
+  "day": {
+    "start": "06:30",
+    "bedtime": "20:30",
+    "mealWindowMinutes": 45
+  },
+
+  "grandmaButton": {
+    "holdSeconds": 3
+  }
+}

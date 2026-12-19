@@ -1,0 +1,197 @@
+@font-face {
+  font-family: 'Atkinson Hyperlegible';
+  font-weight: 400;
+  font-style: normal;
+  src: url('fonts/atkinson-hyperlegible-latin-400-normal.woff2') format('woff2'),
+       url('fonts/atkinson-hyperlegible-latin-400-normal.woff') format('woff');
+}
+@font-face {
+  font-family: 'Atkinson Hyperlegible';
+  font-weight: 700;
+  font-style: normal;
+  src: url('fonts/atkinson-hyperlegible-latin-700-normal.woff2') format('woff2'),
+       url('fonts/atkinson-hyperlegible-latin-700-normal.woff') format('woff');
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  touch-action: manipulation;
+}
+
+/* The design is drawn at 1024 x 768 (iPad landscape) and scaled to fit by clock.js */
+#stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1024px;
+  height: 768px;
+  -webkit-transform-origin: 0 0;
+  transform-origin: 0 0;
+}
+
+#screen {
+  position: relative;
+  width: 1024px;
+  height: 768px;
+  box-sizing: border-box;
+  padding: 56px 64px 40px;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  font-family: 'Atkinson Hyperlegible', Helvetica, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  -webkit-transition: background-color 2s, color 2s;
+  transition: background-color 2s, color 2s;
+}
+
+/* Colours per time of day (same as the approved mock-up) */
+.theme-morning   { --bg: #FFF1C9; --fg: #2B2111; --muted: #5C4A2A; --fill: #C2410C; --track: rgba(43,33,17,0.13); --iconBg: #FFFFFF; }
+.theme-midday    { --bg: #DCEEFF; --fg: #0F2540; --muted: #2F4A6B; --fill: #1D4ED8; --track: rgba(15,37,64,0.13); --iconBg: #FFFFFF; }
+.theme-afternoon { --bg: #FCE2C4; --fg: #3A1F0B; --muted: #6B3E1A; --fill: #B45309; --track: rgba(58,31,11,0.13); --iconBg: #FFFFFF; }
+.theme-evening   { --bg: #24304F; --fg: #FFFFFF; --muted: #C8D2EA; --fill: #F59E0B; --track: rgba(255,255,255,0.18); --iconBg: #1A2340; }
+.theme-night     { --bg: #0B0F1C; --fg: #C9D1E8; --muted: #8E99B8; --fill: #3B4A75; --track: rgba(255,255,255,0.1); --iconBg: #0B0F1C; }
+
+#dayline {
+  margin: 0;
+  font-size: 84px;
+  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  padding-right: 320px;
+}
+
+/* One-hand clock, top right */
+#clock { position: absolute; top: 28px; right: 36px; }
+#clock .dial { fill: var(--iconBg); stroke: var(--fg); stroke-width: 3; }
+#clock line { stroke: var(--fg); stroke-linecap: round; }
+#clock text { fill: var(--fg); font-size: 17px; font-weight: 700; font-family: 'Atkinson Hyperlegible', Arial, sans-serif; }
+#clock .hub { fill: var(--fg); }
+#hourHand { stroke-width: 5; }
+
+#middle {
+  -webkit-flex: 1;
+  flex: 1;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  -webkit-justify-content: center;
+  justify-content: center;
+}
+#leadIn { margin: 0; font-size: 40px; line-height: 1.15; color: var(--muted); }
+#headline { margin: 0; font-size: 80px; line-height: 1.05; font-weight: 700; }
+
+#barRow {
+  margin-top: 24px;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+}
+#track {
+  -webkit-flex: 1;
+  flex: 1;
+  height: 96px;
+  border-radius: 48px;
+  background: var(--track);
+  overflow: hidden;
+}
+#fill {
+  height: 100%;
+  width: 6%;
+  background: var(--fill);
+  border-radius: 48px;
+  -webkit-transition: width 1s;
+  transition: width 1s;
+}
+.nobar #track { visibility: hidden; }
+
+#badge {
+  width: 168px;
+  height: 168px;
+  -webkit-flex: none;
+  flex: none;
+  margin-left: -56px;
+  position: relative;
+  border-radius: 50%;
+  background: var(--iconBg);
+  border: 8px solid var(--fill);
+  box-sizing: border-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+}
+#badge svg { fill: none; stroke: var(--fg); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.icon { display: none; }
+.icon.on { display: inline; }
+
+#bottom {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+  -webkit-align-items: flex-end;
+  align-items: flex-end;
+  color: var(--muted);
+}
+#infoLines { font-size: 30px; line-height: 1.3; padding-right: 24px; }
+#infoLines p { margin: 0; }
+#timeText { color: var(--fg); }
+
+/* Grandma's button: round checkmark, hold 3 seconds */
+#doneBtn {
+  -webkit-flex: none;
+  flex: none;
+  position: relative;
+  overflow: hidden;
+  width: 60px;
+  height: 60px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px dashed var(--muted);
+  background: transparent;
+  color: var(--muted);
+  -webkit-appearance: none;
+  outline: none;
+  cursor: pointer;
+}
+#doneBtn svg { position: relative; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
+#doneFill {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 0;
+  background: var(--fill);
+  opacity: 0.35;
+}
+#doneBtn.holding { border-style: solid; border-color: var(--fg); color: var(--fg); }
+#doneBtn.holding #doneFill { height: 100%; -webkit-transition: height 3s linear; transition: height 3s linear; }
+#doneBtn.hidden { visibility: hidden; }
+
+/* Tiny marker for Marvin: settings could not be refreshed for a long time */
+#staleDot {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+  opacity: 0.6;
+  display: none;
+}
+.stale #staleDot { display: block; }

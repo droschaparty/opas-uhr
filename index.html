@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="de-AT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Uhr">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Opas Uhr</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <div id="screen" class="theme-morning">
+    <h1 id="dayline"><span id="dayWord">&nbsp;</span><br><span id="periodWord">&nbsp;</span></h1>
+
+    <svg id="clock" width="304" height="304" viewBox="0 0 120 120" aria-hidden="true">
+      <circle class="dial" cx="60" cy="60" r="40"></circle>
+      <g id="ticks"></g>
+      <g id="numerals"></g>
+      <line id="hourHand" x1="60" y1="66" x2="60" y2="27"></line>
+      <circle class="hub" cx="60" cy="60" r="4.5"></circle>
+    </svg>
+
+    <div id="middle">
+      <div>
+        <p id="leadIn">&nbsp;</p>
+        <p id="headline">&nbsp;</p>
+      </div>
+      <div id="barRow">
+        <div id="track"><div id="fill"></div></div>
+        <div id="badge">
+          <svg width="104" height="104" viewBox="0 0 64 64" aria-hidden="true">
+            <g id="icon-breakfast" class="icon">
+              <ellipse cx="32" cy="22" rx="11" ry="14"></ellipse>
+              <path d="M16 32h32c0 10-7 17-16 17s-16-7-16-17z"></path>
+              <path d="M24 56h16"></path>
+            </g>
+            <g id="icon-lunch" class="icon">
+              <circle cx="32" cy="34" r="16"></circle>
+              <circle cx="32" cy="34" r="9"></circle>
+              <path d="M8 12v12c0 4 6 4 6 0V12M11 12v44"></path>
+              <path d="M56 56V12c-6 4-7 16-7 22h7"></path>
+            </g>
+            <g id="icon-coffee" class="icon">
+              <path d="M12 26h32v12c0 9-7 16-16 16s-16-7-16-16z"></path>
+              <path d="M44 30h4c7 0 7 12 0 12h-4"></path>
+              <path d="M22 8c-3 4 3 7 0 11M32 8c-3 4 3 7 0 11"></path>
+            </g>
+            <g id="icon-dinner" class="icon">
+              <path d="M8 30h48c0 12-10 21-24 21S8 42 8 30z"></path>
+              <path d="M24 56h16"></path>
+              <path d="M22 10c-3 4 3 7 0 11M32 8c-3 4 3 7 0 11M42 10c-3 4 3 7 0 11"></path>
+            </g>
+            <g id="icon-moon" class="icon">
+              <path d="M46 42A20 20 0 1 1 28 10a16 16 0 0 0 18 32z"></path>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <div id="bottom">
+      <div id="infoLines">
+        <p><b id="timeText"></b>&nbsp;&nbsp;·&nbsp;&nbsp;<span id="dateText"></span></p>
+        <p id="apptText"></p>
+      </div>
+      <button type="button" id="doneBtn" aria-label="Mahlzeit erledigt, 3 Sekunden gedrückt halten">
+        <span id="doneFill"></span>
+        <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+      </button>
+    </div>
+
+    <div id="staleDot" title="Keine neuen Daten"></div>
+  </div>
+</div>
+<script src="clock.js"></script>
+</body>
+</html>
