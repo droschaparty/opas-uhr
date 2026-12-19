@@ -229,7 +229,7 @@
     var r = compute(d);
     var scr = $('screen');
 
-    var cls = 'theme-' + r.period + (r.showBar ? '' : ' nobar');
+    var cls = 'theme-' + r.period + (r.showBar ? '' : ' nobar') + (r.fillPct >= 100 ? ' now' : '');
     var fetched = Number(load(STORE_FETCHED) || 0);
     if (!fetched || new Date().getTime() - fetched > STALE_MS) cls += ' stale';
     if (scr.className !== cls) scr.className = cls;
@@ -238,11 +238,12 @@
     setText('periodWord', r.periodWord);
     setText('leadIn', r.leadIn);
     setText('headline', r.headline);
+    setText('headlineFill', r.headline);
     setText('timeText', r.timeText);
     setText('dateText', r.dateText);
     setText('apptText', r.apptText);
 
-    $('fill').style.width = r.fillPct + '%';
+    $('wordClip').style.width = r.fillPct + '%';
     $('hourHand').setAttribute('transform', 'rotate(' + r.hourDeg + ' 60 60)');
 
     var icons = ['breakfast', 'lunch', 'coffee', 'dinner', 'moon'];
