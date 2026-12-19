@@ -326,3 +326,6 @@ html, body {
   padding-right: 320px;
 }
 #stage.photo #timeWords { position: relative; z-index: 2; text-shadow: 0 2px 10px rgba(0,0,0,0.8); }
+
+/* No meal left to mark today: the checkmark stays in place but faded, so the running dot still circles something */
+.holdBtn.idle { opacity: 0.3; }

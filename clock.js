@@ -478,7 +478,7 @@
     if (!holding) {
       resetFill($('doneBtn'));
       resetFill($('undoBtn'));
-      $('doneBtn').className = currentTargetId ? 'holdBtn' : 'holdBtn hidden';
+      $('doneBtn').className = currentTargetId ? 'holdBtn' : 'holdBtn idle';
       $('undoBtn').className = todaysDone(d).length ? 'holdBtn' : 'holdBtn hidden';
     }
   }
@@ -490,7 +490,7 @@
   }
   function startHold(btn, action) {
     if (holding) return;
-    if (btn.className.indexOf('hidden') >= 0) return;
+    if (btn.className.indexOf('hidden') >= 0 || btn.className.indexOf('idle') >= 0) return;
     var secs = holdSeconds();
     var fill = btn.getElementsByTagName('span')[0];
     fill.style.webkitTransition = 'height ' + secs + 's linear';
