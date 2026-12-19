@@ -22,3 +22,8 @@ Round checkmark bottom right. Holding it 3 s marks the meal on screen as done fo
 
 ## Tiny dot bottom left
 Shows only when the iPad hasn't fetched settings for over a day (no internet).
+
+## Family photos
+Every `everyMinutes` (default 15) a family photo fills the screen for `showSeconds` (default 60), between `from` and `until`. There are no photos at night, during a meal, or in the 15 minutes before one. You set these in `settings.json` under `photos`, and `"enabled": false` turns them off.
+The photos are NOT in this repository. They live in a private Google Drive folder and reach the iPad through a small Google Apps Script that only answers with a secret key. The iPad gets the script address and key once through a setup link (`?photourl=...&photokey=...`) and keeps them in its own storage, together with a copy of the photos, so they keep showing offline. `?photooff=1` makes the iPad forget the source and its photos.
+Testing: `?at=19:05&photo=1` shows a photo now, if photos are allowed at that time.

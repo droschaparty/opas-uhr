@@ -24,6 +24,14 @@
     "mealWindowMinutes": 30
   },
 
+  "photos": {
+    "everyMinutes": 15,
+    "showSeconds": 60,
+    "from": "06:30",
+    "until": "20:30",
+    "notNearMeals": true
+  },
+
   "grandmaButton": {
     "holdSeconds": 3
   }

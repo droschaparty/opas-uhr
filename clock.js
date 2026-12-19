@@ -3,13 +3,18 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '4';            // bump together with version.txt to make the iPad reload new code
+  var APP_VERSION = '5';            // bump together with version.txt to make the iPad reload new code
   var REFRESH_MS = 10 * 60 * 1000;  // look for new settings every 10 minutes
   var STALE_MS = 24 * 60 * 60 * 1000;
   var GLOW_MINUTES = 15;            // the meal circle glows during the last 15 minutes
   var STORE_SETTINGS = 'opasUhr.settings';
   var STORE_FETCHED = 'opasUhr.fetchedAt';
   var STORE_DONE = 'opasUhr.done';
+  var STORE_PHOTO_SOURCE = 'opasUhr.photoSource'; // { url, key } of Marvin's private Google script; only ever stored on the iPad
+  var STORE_PHOTO_IDS = 'opasUhr.photoIds';
+  var PHOTO_CACHE = 'opas-photos';                // sw.js must never delete this cache
+  var PHOTO_SYNC_MS = 3 * 60 * 60 * 1000;         // look for new photos every 3 hours
+  var MAX_PHOTOS = 60;
 
   var DAYS = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
   var MONTHS = ['Jänner', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
@@ -205,6 +210,169 @@
     return r;
   }
 
+
+  // ---------- family photos: private Google Drive folder -> Marvin's Google script -> copy kept on the iPad ----------
+  // One-time setup on the iPad: open the page with ?photourl=<script address>&photokey=<read key>.
+  // Both are saved on the iPad only and removed from the address bar; they are never part of this public site.
+  var photoIds = [];          // photos saved on the iPad, as "id_version"
+  var photoDeck = [];         // shuffled order, refilled when used up
+  var photoSlot = null;       // which 15-minute slot the current photo belongs to
+  var photoFront = 'photoA';
+  var photoUrls = {};
+  var photoSyncing = false;
+
+  function readPhotoSetup() {
+    var q = window.location.search;
+    var u = /[?&]photourl=([^&]+)/.exec(q), k = /[?&]photokey=([^&]+)/.exec(q);
+    if (u && k) {
+      store(STORE_PHOTO_SOURCE, JSON.stringify({ url: decodeURIComponent(u[1]), key: decodeURIComponent(k[1]) }));
+      if (window.history && history.replaceState) history.replaceState(null, '', window.location.pathname);
+    }
+    if (/[?&]photooff=1/.test(q)) {           // forget the photo source on this iPad
+      try { localStorage.removeItem(STORE_PHOTO_SOURCE); localStorage.removeItem(STORE_PHOTO_IDS); } catch (e) {}
+      if (window.caches) caches['delete'](PHOTO_CACHE);
+    }
+    try { photoIds = JSON.parse(load(STORE_PHOTO_IDS) || '[]') || []; } catch (e) { photoIds = []; }
+  }
+  function photoSource() {
+    try { var s = JSON.parse(load(STORE_PHOTO_SOURCE) || 'null'); return s && s.url && s.key ? s : null; } catch (e) { return null; }
+  }
+  function photoReq(src, params) {
+    return src.url + (src.url.indexOf('?') < 0 ? '?' : '&') + params + '&key=' + encodeURIComponent(src.key);
+  }
+  function savePhotoIds() { store(STORE_PHOTO_IDS, JSON.stringify(photoIds)); }
+
+  function base64ToBlob(b64) {
+    var bin = atob(b64), len = bin.length, bytes = new Uint8Array(len);
+    for (var i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+    return new Blob([bytes], { type: 'image/jpeg' });
+  }
+
+  // Downloads new photos one by one and forgets photos Marvin removed. Keeps working offline with what it has.
+  function syncPhotos() {
+    var src = photoSource();
+    if (!src || !window.caches || photoSyncing) return;
+    photoSyncing = true;
+    getJSON(photoReq(src, 'action=photos'), function (text) {
+      var list;
+      try { list = JSON.parse(text).photos; } catch (e) { photoSyncing = false; return; }
+      if (!(list instanceof Array)) { photoSyncing = false; return; }
+      var wanted = [];
+      for (var i = 0; i < list.length && wanted.length < MAX_PHOTOS; i++) {
+        if (list[i] && list[i].id) wanted.push(String(list[i].id) + '_' + String(list[i].t || 0));
+      }
+      caches.open(PHOTO_CACHE).then(function (cache) {
+        // drop photos that are no longer in the folder
+        var keep = [];
+        for (var j = 0; j < photoIds.length; j++) {
+          if (wanted.indexOf(photoIds[j]) >= 0) keep.push(photoIds[j]);
+          else cache['delete']('photo/' + photoIds[j]);
+        }
+        photoIds = keep;
+        savePhotoIds();
+        var missing = [];
+        for (var k = 0; k < wanted.length; k++) if (photoIds.indexOf(wanted[k]) < 0) missing.push(wanted[k]);
+        function next() {
+          if (!missing.length) { photoSyncing = false; return; }
+          var key = missing.shift();
+          var id = key.substring(0, key.lastIndexOf('_'));
+          getJSON(photoReq(src, 'action=photo&id=' + encodeURIComponent(id)), function (b64) {
+            var blob;
+            try { blob = base64ToBlob(String(b64).replace(/\s/g, '')); } catch (e) { next(); return; }
+            if (!blob.size) { next(); return; }
+            cache.put('photo/' + key, new Response(blob, { headers: { 'Content-Type': 'image/jpeg' } })).then(function () {
+              photoIds.push(key);
+              savePhotoIds();
+              next();
+            }, next);
+          }, next);
+        }
+        next();
+      }, function () { photoSyncing = false; });
+    }, function () { photoSyncing = false; });
+  }
+
+  function photoCfg() {
+    var p = (settings && settings.photos) || {};
+    return {
+      every: p.everyMinutes > 0 ? p.everyMinutes : 15,
+      show: p.showSeconds > 0 ? p.showSeconds : 60,
+      from: toMin(p.from) !== null ? toMin(p.from) : toMin('06:30'),
+      until: toMin(p.until) !== null ? toMin(p.until) : toMin('20:30'),
+      notNearMeals: p.notNearMeals !== false,
+      off: p.enabled === false
+    };
+  }
+
+  // Is this a moment for a photo? Every N minutes for a short while, never at night, during a meal or just before one.
+  function photoSlotNow(r, d) {
+    var c = photoCfg();
+    if (c.off || !photoIds.length || r.period === 'night' || !r.showBar) return null;
+    if (c.notNearMeals && (r.fillPct >= 100 || (r.minsLeft !== null && r.minsLeft !== undefined && r.minsLeft <= GLOW_MINUTES))) return null;
+    var mins = d.getHours() * 60 + d.getMinutes();
+    if (mins < c.from || mins >= c.until) return null;
+    var secOfDay = mins * 60 + d.getSeconds();
+    var slot = Math.floor(secOfDay / (c.every * 60));
+    if (/[?&]photo=1/.test(window.location.search)) return 'test';
+    if (secOfDay - slot * c.every * 60 >= c.show) return null;
+    return dayKey(d) + '#' + slot;
+  }
+
+  function nextPhotoId() {
+    if (!photoDeck.length) {
+      photoDeck = photoIds.slice(0);
+      for (var i = photoDeck.length - 1; i > 0; i--) {   // shuffle
+        var j = Math.floor(Math.random() * (i + 1)), t = photoDeck[i];
+        photoDeck[i] = photoDeck[j]; photoDeck[j] = t;
+      }
+    }
+    var id = photoDeck.shift();
+    return photoIds.indexOf(id) >= 0 ? id : (photoIds[0] || null);
+  }
+
+  // Loads the photo from the iPad's own copy into the hidden layer, then fades it in.
+  function showPhoto(key, done) {
+    if (!key || !window.caches) { done(false); return; }
+    caches.open(PHOTO_CACHE).then(function (cache) { return cache.match('photo/' + key); }).then(function (res) {
+      if (!res) { done(false); return null; }
+      return res.blob().then(function (blob) {
+        var backId = photoFront === 'photoA' ? 'photoB' : 'photoA';
+        var back = $(backId), front = $(photoFront);
+        if (photoUrls[backId]) URL.revokeObjectURL(photoUrls[backId]);
+        photoUrls[backId] = URL.createObjectURL(blob);
+        back.onload = function () {
+          var upright = back.naturalHeight > back.naturalWidth * 1.05;
+          var blur = $('photoBlur');
+          blur.style.backgroundImage = upright ? 'url(' + photoUrls[backId] + ')' : 'none';
+          blur.className = upright ? 'shown' : '';
+          back.className = upright ? 'shown upright' : 'shown';
+          front.className = '';
+          photoFront = backId;
+          done(true);
+        };
+        back.onerror = function () { done(false); };
+        back.src = photoUrls[backId];
+      });
+    })['catch'](function () { done(false); });
+  }
+
+  var photoOn = false;
+  function updatePhoto(r) {
+    var slot = photoSlotNow(r, photoClock());
+    var st = $('stage');
+    if (!slot) {
+      if (photoOn) { photoOn = false; st.className = ''; }
+      return;
+    }
+    if (slot === photoSlot) return;           // already showing (or tried) the photo for this slot
+    photoSlot = slot;
+    showPhoto(nextPhotoId(), function (ok) {
+      if (ok && photoSlot === slot) { photoOn = true; st.className = 'photo'; }
+    });
+  }
+  // For testing: ?photo=1 shows a photo whenever one is allowed, ignoring the every-15-minutes rhythm
+  function photoClock() { return now(); }
+
   // ---------- drawing ----------
   function buildClockFace() {
     var ns = 'http://www.w3.org/2000/svg';
@@ -260,6 +428,8 @@
       var want = icons[i] === r.icon ? 'icon on' : 'icon';
       if (g && g.getAttribute('class') !== want) g.setAttribute('class', want);
     }
+
+    updatePhoto(r);
 
     // Keep the button pointed at the meal that is on screen
     currentTargetId = r.target ? r.target.id : null;
@@ -348,16 +518,19 @@
     buildClockFace();
     wireButtons();
     loadStoredSettings();
+    readPhotoSetup();
     fit();
     render();
     refreshSettings();
+    syncPhotos();
 
     window.addEventListener('resize', fit, false);
     window.addEventListener('orientationchange', function () { setTimeout(fit, 300); }, false);
     // stop the page from scrolling or bouncing
     document.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
 
-    setInterval(render, 15000);
+    setInterval(render, 5000);
+    setInterval(syncPhotos, PHOTO_SYNC_MS);
     tick();
     setInterval(tick, 1000);
     setInterval(refreshSettings, REFRESH_MS);
