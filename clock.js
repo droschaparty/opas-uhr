@@ -271,7 +271,9 @@
     var u = /[?&]photourl=([^&]+)/.exec(q), k = /[?&]photokey=([^&]+)/.exec(q);
     if (u && k) {
       store(STORE_PHOTO_SOURCE, JSON.stringify({ url: decodeURIComponent(u[1]), key: decodeURIComponent(k[1]) }));
-      if (window.history && history.replaceState) history.replaceState(null, '', window.location.pathname);
+      // Only hide the link in the Home Screen app. In Safari it must stay in the address bar,
+      // so "Add to Home Screen" saves it and the Home Screen app (separate storage on iOS) gets linked too.
+      if (window.navigator.standalone && window.history && history.replaceState) history.replaceState(null, '', window.location.pathname);
     }
     if (/[?&]photooff=1/.test(q)) {           // forget the photo source on this iPad
       try { localStorage.removeItem(STORE_PHOTO_SOURCE); localStorage.removeItem(STORE_PHOTO_IDS); } catch (e) {}
