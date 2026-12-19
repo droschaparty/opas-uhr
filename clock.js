@@ -3,10 +3,11 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '5';            // bump together with version.txt to make the iPad reload new code
+  var APP_VERSION = '6';            // bump together with version.txt to make the iPad reload new code
   var REFRESH_MS = 10 * 60 * 1000;  // look for new settings every 10 minutes
   var STALE_MS = 24 * 60 * 60 * 1000;
-  var GLOW_MINUTES = 15;            // the meal circle glows during the last 15 minutes
+  var GLOW_MINUTES = 15;
+  var APPT_TURN_MS = 10 * 1000;     // grandma's line: two dates take turns every 10 seconds            // the meal circle glows during the last 15 minutes
   var STORE_SETTINGS = 'opasUhr.settings';
   var STORE_FETCHED = 'opasUhr.fetchedAt';
   var STORE_DONE = 'opasUhr.done';
@@ -81,16 +82,29 @@
     xhr.send();
   }
 
+  function acceptSettings(text) {
+    var s;
+    try { s = JSON.parse(text); } catch (e) { return false; } // a typo or an error page: keep the last good copy
+    if (!isValidSettings(s)) return false;
+    settings = s;
+    store(STORE_SETTINGS, text);
+    store(STORE_FETCHED, String(new Date().getTime()));
+    render();
+    return true;
+  }
+
+  // With Marvin's Google script set up (same address and read key as the photos), settings come from his Sheet.
+  // settings.json on GitHub is only used when there is no script, or when the iPad has nothing saved yet.
   function refreshSettings() {
-    getJSON('settings.json', function (text) {
-      var s;
-      try { s = JSON.parse(text); } catch (e) { return; } // a typo in the file: keep the last good copy
-      if (!isValidSettings(s)) return;
-      settings = s;
-      store(STORE_SETTINGS, text);
-      store(STORE_FETCHED, String(new Date().getTime()));
-      render();
-    });
+    var src = photoSource();
+    function fromFile() { getJSON('settings.json', acceptSettings); }
+    if (src) {
+      getJSON(photoReq(src, 'action=settings'), function (text) {
+        if (!acceptSettings(text) && !settings) fromFile();
+      }, function () { if (!settings) fromFile(); });
+    } else {
+      fromFile();
+    }
     // New code published? Reload, but only when the server answered (so never while offline).
     getJSON('version.txt', function (text) {
       var v = String(text).replace(/\s/g, '');
@@ -129,6 +143,8 @@
   // ---------- what to show ----------
   function compute(d) {
     var s = settings || { meals: [], plans: [], appointments: [] };
+    var tx = s.texts || {};
+    function T(key, dflt) { return tx[key] ? String(tx[key]) : dflt; }
     var dayCfg = s.day || {};
     var win = dayCfg.mealWindowMinutes || 45;
     var dayStart = toMin(dayCfg.start) || toMin('06:30');
@@ -160,10 +176,10 @@
     }
 
     if (period === 'night') {
-      r.leadIn = 'Schlafenszeit'; r.headline = 'Guate Nacht!'; r.icon = 'moon'; r.showBar = false;
+      r.leadIn = T('nightLead', 'Schlafenszeit'); r.headline = T('nightWord', 'Guate Nacht!'); r.icon = 'moon'; r.showBar = false;
     } else if (current) {
       r.target = current;
-      r.leadIn = 'Jetzt gibt\u2019s'; r.headline = current.name; r.fillPct = 100; r.icon = current.id;
+      r.leadIn = T('now', 'Jetzt gibt\u2019s'); r.headline = current.name; r.fillPct = 100; r.icon = current.id;
     } else {
       r.target = next;
       var start = dayStart;
@@ -171,8 +187,8 @@
       var end = next ? next.t : bed;
       var f = end > start ? (mins - start) / (end - start) : 1;
       r.fillPct = Math.max(6, Math.round(Math.max(0, Math.min(1, f)) * 100));
-      r.leadIn = next ? 'Jetzt gibt\u2019s bald' : 'Bald ist';
-      r.headline = next ? next.name : 'Schlafenszeit';
+      r.leadIn = next ? T('soon', 'Jetzt gibt\u2019s bald') : T('bedSoon', 'Bald ist');
+      r.headline = next ? next.name : T('bedWord', 'Schlafenszeit');
       r.icon = next ? next.id : 'moon';
       r.minsLeft = next ? next.t - mins : null;
     }
@@ -185,20 +201,31 @@
       }
     }
 
-    // Grandma's line: next appointment
+    // Grandma's line: up to two dates that are coming up soon. They take turns every 10 seconds;
+    // one that is today or tomorrow gets 3 turns for every 1 of the other.
     r.apptText = '';
     if (s.appointments) {
       var todayUTC = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
-      var best = null;
+      var defFrom = (s.day && s.day.showFromDays >= 0) ? s.day.showFromDays : 10;
+      var soon = [];
       for (i = 0; i < s.appointments.length; i++) {
         var a = s.appointments[i];
         var p = /^(\d{4})-(\d{2})-(\d{2})$/.exec(a.date || '');
         if (!p || !a.name) continue;
         var days = Math.round((Date.UTC(Number(p[1]), Number(p[2]) - 1, Number(p[3])) - todayUTC) / 864e5);
-        if (days >= 0 && (!best || days < best.days)) best = { name: a.name, days: days };
+        var from = (typeof a.showFrom === 'number' && a.showFrom >= 0) ? a.showFrom : defFrom;
+        if (days >= 0 && days <= from) soon.push({ name: a.name, days: days, order: i });
       }
-      if (best) {
-        r.apptText = best.name + ' ' + (best.days === 0 ? 'heute' : best.days === 1 ? 'morgen' : 'in ' + best.days + ' Tagen');
+      soon.sort(function (x, y) { return (x.days - y.days) || (x.order - y.order); });
+      var turns = [];
+      for (i = 0; i < soon.length && i < 2; i++) {
+        var w = soon[i].days <= 1 ? 3 : 1;
+        for (var k = 0; k < w; k++) turns.push(soon[i]);
+      }
+      if (turns.length) {
+        var best = turns[Math.floor(d.getTime() / APPT_TURN_MS) % turns.length];
+        r.apptText = best.name + ' ' + (best.days === 0 ? T('today', 'heute') : best.days === 1 ? T('tomorrow', 'morgen')
+          : T('inDays', 'in {n} Tagen').replace('{n}', best.days));
       }
     }
 

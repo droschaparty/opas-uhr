@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Opas Uhr">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<title>Opas Uhr – edit</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <h1>Opas Uhr</h1>
+  <p id="onClock" class="muted">&nbsp;</p>
+</header>
+
+<main>
+  <section id="view-dates" class="view">
+    <div class="sectionHead"><h2>Your dates</h2><button class="add" data-new="date">+ Add</button></div>
+    <ul id="ownList" class="list"></ul>
+    <h2>Holidays</h2>
+    <p class="hint">Switch on the ones grandma's line should show.</p>
+    <ul id="holidayList" class="list"></ul>
+  </section>
+
+  <section id="view-outings" class="view" hidden>
+    <div class="sectionHead"><h2>Outings</h2><button class="add" data-new="outing">+ Add</button></div>
+    <p class="hint">Replaces the small line above one meal on one day, e.g. "Heute im Gasthaus:".</p>
+    <ul id="outingList" class="list"></ul>
+  </section>
+
+  <section id="view-photos" class="view" hidden>
+    <div class="sectionHead"><h2>Photos</h2>
+      <label class="add">+ Add<input id="photoInput" type="file" accept="image/*" multiple hidden></label></div>
+    <p class="hint">Shown full screen every now and then, never close to a meal. Tap a photo to remove it.</p>
+    <p id="uploadState" class="hint" hidden></p>
+    <div id="photoGrid"></div>
+  </section>
+
+  <section id="view-more" class="view" hidden>
+    <h2>Meals</h2>
+    <form id="mealsForm" class="card"></form>
+    <h2>Settings</h2>
+    <form id="settingsForm" class="card"></form>
+    <h2>Texts on screen</h2>
+    <form id="textsForm" class="card"></form>
+  </section>
+
+  <section id="view-setup" class="view" hidden>
+    <h2 id="setupTitle">Almost there</h2>
+    <p id="setupText"></p>
+  </section>
+</main>
+
+<nav id="tabs">
+  <button data-view="dates" class="on">Dates</button>
+  <button data-view="outings">Outings</button>
+  <button data-view="photos">Photos</button>
+  <button data-view="more">Meals &amp; more</button>
+</nav>
+
+<dialog id="sheet">
+  <form id="sheetForm" method="dialog"></form>
+</dialog>
+
+<div id="toast" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

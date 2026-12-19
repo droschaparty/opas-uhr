@@ -1,5 +1,5 @@
 {
-  "_hinweis": "Only Marvin edits this file. Times are 24h HH:MM, dates are YYYY-MM-DD. The iPad picks up changes within about 10 minutes.",
+  "_hinweis": "Only Marvin edits this file. Times are 24h HH:MM, dates are YYYY-MM-DD. showFrom = days before a date it appears (default day.showFromDays). Once the Google script is set up on the iPad, this file is only a backup. The iPad picks up changes within about 10 minutes.",
 
   "meals": [
     { "id": "breakfast", "name": "Frühstück",   "time": "08:30" },
@@ -13,15 +13,16 @@
   ],
 
   "appointments": [
-    { "date": "2026-12-24", "name": "Heiliger Abend" },
+    { "date": "2026-12-24", "name": "Heiliger Abend", "showFrom": 30 },
     { "date": "2026-12-25", "name": "Christtag" },
-    { "date": "2027-01-19", "name": "Opas Geburtstag" }
+    { "date": "2027-01-19", "name": "Opas Geburtstag", "showFrom": 30 }
   ],
 
   "day": {
     "start": "06:30",
     "bedtime": "20:30",
-    "mealWindowMinutes": 30
+    "mealWindowMinutes": 30,
+    "showFromDays": 10
   },
 
   "photos": {

@@ -1,6 +1,6 @@
 /* Keeps the page available when the internet is down: always try the network first,
    fall back to the last saved copy. Settings are saved separately by clock.js. */
-var CACHE = 'opas-uhr-v5';
+var CACHE = 'opas-uhr-v6';
 var PHOTO_CACHE = 'opas-photos'; // family photos saved by clock.js: never delete
 var FILES = [
   './',
