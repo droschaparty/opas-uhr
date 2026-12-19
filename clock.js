@@ -242,9 +242,12 @@
         var w = soon[i].days <= 1 ? 3 : 1;
         for (var k = 0; k < w; k++) turns.push(soon[i]);
       }
+      // Marvin's free message (Texts tab, "message") joins the turns, as plain text
+      var msg = String(tx.message || '').replace(/^\s+|\s+$/g, '');
+      if (msg) { turns.push({ message: msg }); turns.push({ message: msg }); }
       if (turns.length) {
         var best = turns[Math.floor(d.getTime() / APPT_TURN_MS) % turns.length];
-        r.apptText = best.name + ' ' + (best.days === 0 ? T('today', 'heute') : best.days === 1 ? T('tomorrow', 'morgen')
+        r.apptText = best.message ? best.message : best.name + ' ' + (best.days === 0 ? T('today', 'heute') : best.days === 1 ? T('tomorrow', 'morgen')
           : T('inDays', 'in {n} Tagen').replace('{n}', best.days));
       }
     }

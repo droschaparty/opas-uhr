@@ -82,9 +82,18 @@
   function drawAll() {
     var now = onClockNow(), oc = $('onClock');
     oc.textContent = '';
+    var msgRow = data.texts.filter(function (x) { return x.key === 'message'; })[0];
+    if (msgRow && msgRow.value) now.push(msgRow.value);
     if (now.length) { oc.appendChild(document.createTextNode('On the clock now: ')); oc.appendChild(el('b', { text: now.join('  ·  ') })); }
     else oc.textContent = 'No date on the clock right now.';
-    drawDates(); drawOutings(); drawPhotos(); drawMore();
+    drawMessage(); drawDates(); drawOutings(); drawPhotos(); drawMore();
+  }
+
+  // The free message is the "message" row of the Texts tab
+  function drawMessage() {
+    var row = data.texts.filter(function (x) { return x.key === 'message'; })[0];
+    $('messageForm').hidden = !row;
+    if (row && document.activeElement !== $('messageInput')) $('messageInput').value = row.value;
   }
 
   function toggle(checked, onChange) {
@@ -185,7 +194,7 @@
       }) });
     };
     kvForm($('settingsForm'), data.settings, 'saveSettings', 'Save settings');
-    kvForm($('textsForm'), data.texts, 'saveTexts', 'Save texts');
+    kvForm($('textsForm'), data.texts.filter(function (x) { return x.key !== 'message'; }), 'saveTexts', 'Save texts');
   }
   function kvForm(form, list, action, label) {
     form.textContent = '';
@@ -322,6 +331,15 @@
     });
     document.querySelector('[data-new=date]').addEventListener('click', function () { editDate(null); });
     document.querySelector('[data-new=outing]').addEventListener('click', function () { editOuting(null); });
+    $('messageForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      $('messageInput').blur();
+      change('saveTexts', { values: { message: $('messageInput').value } }, $('messageInput').value ? 'Message saved. The iPad shows it within 10 minutes.' : 'Message removed.');
+    });
+    $('messageClear').addEventListener('click', function () {
+      $('messageInput').value = '';
+      change('saveTexts', { values: { message: '' } }, 'Message removed.');
+    });
     $('photoInput').addEventListener('change', function () { if (this.files.length) uploadFiles(this.files); this.value = ''; });
 
     if (!src || !src.url || !src.key) {

@@ -19,6 +19,12 @@
 
 <main>
   <section id="view-dates" class="view">
+    <form id="messageForm" class="card msg" hidden>
+      <h2>Message on the clock</h2>
+      <p class="hint">Shown in grandma's line, taking turns with the dates. Leave empty for none.</p>
+      <input id="messageInput" type="text" maxlength="60" placeholder="e.g. Marvin ruft heute an">
+      <div class="buttons"><button type="button" id="messageClear" class="plain">Clear</button><button type="submit" class="primary">Show it</button></div>
+    </form>
     <div class="sectionHead"><h2>Your dates</h2><button class="add" data-new="date">+ Add</button></div>
     <ul id="ownList" class="list"></ul>
     <h2>Holidays</h2>
