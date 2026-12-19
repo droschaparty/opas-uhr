@@ -236,3 +236,7 @@ html, body {
   display: none;
 }
 .stale #staleDot { display: block; }
+
+/* Meal icon only appears when it's actually time; before that the circle stays empty */
+#badge .icon.on { display: none; }
+.now #badge .icon.on, .nobar #badge .icon.on { display: inline; }
