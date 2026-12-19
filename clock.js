@@ -3,7 +3,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '2';            // bump together with version.txt to make the iPad reload new code
+  var APP_VERSION = '3';            // bump together with version.txt to make the iPad reload new code
   var REFRESH_MS = 10 * 60 * 1000;  // look for new settings every 10 minutes
   var STALE_MS = 24 * 60 * 60 * 1000;
   var STORE_SETTINGS = 'opasUhr.settings';
