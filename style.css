@@ -319,8 +319,9 @@ html, body {
 /* Time in words under the day line ("halb sechs") */
 #timeWords {
   margin: 4px 0 0;
-  font-size: 56px;
-  line-height: 1.1;
+  font-size: 80px;
+  line-height: 1.0;
+  letter-spacing: -0.5px;
   font-weight: 700;
   padding-right: 320px;
 }
