@@ -3,9 +3,10 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '3';            // bump together with version.txt to make the iPad reload new code
+  var APP_VERSION = '4';            // bump together with version.txt to make the iPad reload new code
   var REFRESH_MS = 10 * 60 * 1000;  // look for new settings every 10 minutes
   var STALE_MS = 24 * 60 * 60 * 1000;
+  var GLOW_MINUTES = 15;            // the meal circle glows during the last 15 minutes
   var STORE_SETTINGS = 'opasUhr.settings';
   var STORE_FETCHED = 'opasUhr.fetchedAt';
   var STORE_DONE = 'opasUhr.done';
@@ -168,6 +169,7 @@
       r.leadIn = next ? 'Jetzt gibt\u2019s bald' : 'Bald ist';
       r.headline = next ? next.name : 'Schlafenszeit';
       r.icon = next ? next.id : 'moon';
+      r.minsLeft = next ? next.t - mins : null;
     }
 
     // An outing Marvin planned replaces the small line above the meal
@@ -245,6 +247,11 @@
 
     $('wordClip').style.width = r.fillPct + '%';
     $('fill').style.width = r.fillPct + '%';
+
+    // Last 15 minutes before a meal: the empty circle starts to glow, stronger as it gets closer
+    var glow = (r.minsLeft !== null && r.minsLeft !== undefined && r.minsLeft <= GLOW_MINUTES)
+      ? Math.max(0.15, (GLOW_MINUTES - r.minsLeft) / GLOW_MINUTES) : 0;
+    $('badgeGlow').style.opacity = glow.toFixed(2);
     $('hourHand').setAttribute('transform', 'rotate(' + r.hourDeg + ' 60 60)');
 
     var icons = ['breakfast', 'lunch', 'coffee', 'dinner', 'moon'];

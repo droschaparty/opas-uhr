@@ -257,3 +257,17 @@ html, body {
   background: var(--bg);
 }
 .holdBtn.holding .holdFill { opacity: 0.6; }
+
+/* Glow around the empty meal circle in the last 15 minutes (opacity set by clock.js) */
+#badge { z-index: 1; }
+#badgeGlow {
+  position: absolute;
+  left: -8px; top: -8px; right: -8px; bottom: -8px;
+  border-radius: 50%;
+  z-index: -1;
+  opacity: 0;
+  box-shadow: 0 0 36px 22px var(--fill);
+  -webkit-transition: opacity 2s;
+  transition: opacity 2s;
+}
+.now #badgeGlow, .nobar #badgeGlow { display: none; }
