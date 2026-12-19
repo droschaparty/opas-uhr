@@ -315,3 +315,13 @@ html, body {
 #stage.photo #badge { width: 100px; height: 100px; border-width: 6px; margin-left: -34px; }
 #stage.photo #badge svg { width: 62px; height: 62px; }
 #stage.photo #staleDot { position: absolute; }
+
+/* Time in words under the day line ("halb sechs") */
+#timeWords {
+  margin: 4px 0 0;
+  font-size: 56px;
+  line-height: 1.1;
+  font-weight: 700;
+  padding-right: 320px;
+}
+#stage.photo #timeWords { position: relative; z-index: 2; text-shadow: 0 2px 10px rgba(0,0,0,0.8); }

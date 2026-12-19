@@ -140,6 +140,20 @@
   }
   function isDone(mealId, d) { return todaysDone(d).indexOf(mealId) >= 0; }
 
+  // ---------- time in words, Austrian style, in quarter-hour steps ----------
+  // Rounds DOWN to the last quarter, so the words never run ahead of the real time
+  // (otherwise "halb zwölf" could show before lunch is actually there).
+  var HOUR_WORDS = ['zwölf', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf'];
+  function timeInWords(d) {
+    var h = d.getHours() % 12;
+    var q = Math.floor(d.getMinutes() / 15);
+    var next = HOUR_WORDS[(h + 1) % 12];
+    if (q === 0) return (h === 1 ? 'ein' : HOUR_WORDS[h]) + ' Uhr';
+    if (q === 1) return 'viertel ' + next;
+    if (q === 2) return 'halb ' + next;
+    return 'dreiviertel ' + next;
+  }
+
   // ---------- what to show ----------
   function compute(d) {
     var s = settings || { meals: [], plans: [], appointments: [] };
@@ -433,6 +447,7 @@
 
     setText('dayWord', r.dayWord);
     setText('periodWord', r.periodWord);
+    setText('timeWords', timeInWords(d));
     setText('leadIn', r.leadIn);
     setText('headline', r.headline);
     setText('headlineFill', r.headline);
