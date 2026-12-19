@@ -162,7 +162,7 @@
     var dayCfg = s.day || {};
     var win = dayCfg.mealWindowMinutes || 45;
     var dayStart = toMin(dayCfg.start) || toMin('06:30');
-    var bed = toMin(dayCfg.bedtime) || toMin('20:30');
+    var bed = toMin(dayCfg.bedtime) || toMin('20:00');   // from this time on: good-night screen
     var mins = d.getHours() * 60 + d.getMinutes();
     var h = d.getHours();
     var i;
@@ -194,17 +194,21 @@
     } else if (current) {
       r.target = current;
       r.leadIn = T('now', 'Jetzt gibt\u2019s'); r.headline = current.name; r.fillPct = 100; r.icon = current.id;
+    } else if (!next) {
+      // No meal left today: no bar, no countdown to bed. The time in words takes the big spot.
+      r.free = true; r.showBar = false; r.icon = null;
+      r.leadIn = ''; r.headline = timeInWords(d);
     } else {
       r.target = next;
       var start = dayStart;
       for (i = 0; i < allEnds.length; i++) if (allEnds[i] <= mins && allEnds[i] > start) start = allEnds[i];
-      var end = next ? next.t : bed;
+      var end = next.t;
       var f = end > start ? (mins - start) / (end - start) : 1;
       r.fillPct = Math.max(6, Math.round(Math.max(0, Math.min(1, f)) * 100));
-      r.leadIn = next ? T('soon', 'Jetzt gibt\u2019s bald') : T('bedSoon', 'Bald ist');
-      r.headline = next ? next.name : T('bedWord', 'Schlafenszeit');
-      r.icon = next ? next.id : 'moon';
-      r.minsLeft = next ? next.t - mins : null;
+      r.leadIn = T('soon', 'Jetzt gibt\u2019s bald');
+      r.headline = next.name;
+      r.icon = next.id;
+      r.minsLeft = next.t - mins;
     }
 
     // An outing Marvin planned replaces the small line above the meal
@@ -440,7 +444,7 @@
     var r = compute(d);
     var scr = $('screen');
 
-    var cls = 'theme-' + r.period + (r.showBar ? '' : ' nobar') + (r.fillPct >= 100 ? ' now' : '');
+    var cls = 'theme-' + r.period + (r.showBar ? '' : ' nobar') + (r.free ? ' free' : '') + (r.fillPct >= 100 ? ' now' : '');
     var fetched = Number(load(STORE_FETCHED) || 0);
     if (!fetched || new Date().getTime() - fetched > STALE_MS) cls += ' stale';
     if (scr.className !== cls) scr.className = cls;

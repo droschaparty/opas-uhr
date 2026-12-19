@@ -20,7 +20,7 @@
 
   "day": {
     "start": "06:30",
-    "bedtime": "20:30",
+    "bedtime": "20:00",
     "mealWindowMinutes": 30,
     "showFromDays": 10
   },

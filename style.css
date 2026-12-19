@@ -329,3 +329,10 @@ html, body {
 
 /* No meal left to mark today: the checkmark stays in place but faded, so the running dot still circles something */
 .holdBtn.idle { opacity: 0.3; }
+
+/* Evening after the last meal: the time in words moves into the big spot; no bar, no circle */
+.free #timeWords { visibility: hidden; }
+.free #barRow { display: none; }
+.free #middle { -webkit-justify-content: center; justify-content: center; padding-top: 170px; padding-bottom: 40px; }
+.free #word { font-weight: 400; font-size: 120px; }
+.free #leadIn { display: none; }
