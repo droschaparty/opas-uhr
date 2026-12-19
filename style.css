@@ -178,6 +178,8 @@ html, body {
 #infoLines { font-size: 30px; line-height: 1.3; padding-right: 24px; }
 #infoLines p { margin: 0; }
 #timeText { color: var(--fg); }
+/* Marvin's free message: bold and a bit bigger than the dates */
+#apptText.message { font-weight: 700; font-size: 36px; color: var(--fg); }
 
 /* Grandma's buttons: round checkmark (meal done) and undo arrow, both need a 3 s hold */
 #controls {

@@ -247,6 +247,7 @@
       if (msg) { turns.push({ message: msg }); turns.push({ message: msg }); }
       if (turns.length) {
         var best = turns[Math.floor(d.getTime() / APPT_TURN_MS) % turns.length];
+        r.apptIsMessage = !!best.message;
         r.apptText = best.message ? best.message : best.name + ' ' + (best.days === 0 ? T('today', 'heute') : best.days === 1 ? T('tomorrow', 'morgen')
           : T('inDays', 'in {n} Tagen').replace('{n}', best.days));
       }
@@ -465,6 +466,8 @@
     setText('timeText', r.timeText);
     setText('dateText', r.dateText);
     setText('apptText', r.apptText);
+    var ac = r.apptIsMessage ? 'message' : '';
+    if ($('apptText').className !== ac) $('apptText').className = ac;
 
     $('wordClip').style.width = r.fillPct + '%';
     $('fill').style.width = r.fillPct + '%';
