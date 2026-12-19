@@ -21,7 +21,7 @@
   "day": {
     "start": "06:30",
     "bedtime": "20:30",
-    "mealWindowMinutes": 45
+    "mealWindowMinutes": 30
   },
 
   "grandmaButton": {
