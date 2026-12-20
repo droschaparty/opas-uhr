@@ -3,7 +3,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '11';            // bump together with version.txt to make the iPad reload new code
+  var APP_VERSION = '12';            // bump together with version.txt to make the iPad reload new code
   var REFRESH_MS = 10 * 60 * 1000;  // look for new settings every 10 minutes
   var STALE_MS = 24 * 60 * 60 * 1000;
   var GLOW_MINUTES = 15;
@@ -141,12 +141,12 @@
   function isDone(mealId, d) { return todaysDone(d).indexOf(mealId) >= 0; }
 
   // ---------- time in words, Austrian style, in quarter-hour steps ----------
-  // Rounds DOWN to the last quarter, so the words never run ahead of the real time
-  // (otherwise "halb zwölf" could show before lunch is actually there).
+  // Rounds to the NEAREST quarter (Marvin's choice): from 06:53 on it already says "sieben Uhr".
   var HOUR_WORDS = ['zwölf', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf'];
   function timeInWords(d) {
-    var h = d.getHours() % 12;
-    var q = Math.floor(d.getMinutes() / 15);
+    var quarters = Math.floor((d.getHours() * 60 + d.getMinutes() + 7.5) / 15);  // quarters since midnight, rounded
+    var h = Math.floor(quarters / 4) % 12;
+    var q = quarters % 4;
     var next = HOUR_WORDS[(h + 1) % 12];
     if (q === 0) return (h === 1 ? 'ein' : HOUR_WORDS[h]) + ' Uhr';
     if (q === 1) return 'viertel ' + next;
