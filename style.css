@@ -373,3 +373,5 @@ html, body {
   font: inherit; font-size: 26px; font-weight: 700;
   -webkit-appearance: none;
 }
+#help .owner { margin-top: 8px; font-size: 28px; }
+#help .owner b { color: var(--fill); font-size: 34px; }
