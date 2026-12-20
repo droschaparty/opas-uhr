@@ -3,7 +3,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '13';            // bump together with version.txt to make the iPad reload new code
+  var APP_VERSION = '14';            // bump together with version.txt to make the iPad reload new code
   var REFRESH_MS = 10 * 60 * 1000;  // look for new settings every 10 minutes
   var STALE_MS = 24 * 60 * 60 * 1000;
   var GLOW_MINUTES = 15;
@@ -269,8 +269,7 @@
   var photoDeck = [];         // shuffled order, refilled when used up
   var photoSlot = null;       // which 15-minute slot the current photo belongs to
   var photoFront = 'photoA';
-  var photoUrls = {};
-  var photoSyncing = false;
+    var photoSyncing = false;
 
   function readPhotoSetup() {
     var q = window.location.search;
@@ -295,54 +294,79 @@
   }
   function savePhotoIds() { store(STORE_PHOTO_IDS, JSON.stringify(photoIds)); }
 
-  function base64ToBlob(b64) {
-    var bin = atob(b64), len = bin.length, bytes = new Uint8Array(len);
-    for (var i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
-    return new Blob([bytes], { type: 'image/jpeg' });
+  // What happened at the last photo check, shown at the bottom of the help page (for Marvin)
+  var STORE_PHOTO_STATUS = 'opasUhr.photoStatus';
+  var photoMem = {};   // used only if this Safari has no Cache Storage: photos then live in memory until the next reload
+  function photoStatus(text) {
+    var d = new Date();
+    store(STORE_PHOTO_STATUS, pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + '. ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ' ' + text);
+  }
+  // Photos are saved as plain base64 text (no Blob), which old iPad Safari handles reliably
+  function photoStore(cb) {
+    if (!window.caches) {
+      cb({
+        put: function (k, v) { photoMem[k] = v; return Promise.resolve(); },
+        get: function (k) { return Promise.resolve(photoMem[k] || null); },
+        del: function (k) { delete photoMem[k]; }
+      });
+      return;
+    }
+    caches.open(PHOTO_CACHE).then(function (cache) {
+      cb({
+        put: function (k, v) { return cache.put('photo/' + k, new Response(v, { headers: { 'Content-Type': 'text/plain' } })); },
+        get: function (k) { return cache.match('photo/' + k).then(function (res) { return res ? res.text() : null; }); },
+        del: function (k) { cache['delete']('photo/' + k); }
+      });
+    }, function () { photoStatus('Fehler: Speicher nicht verfügbar'); photoSyncing = false; });
   }
 
   // Downloads new photos one by one and forgets photos Marvin removed. Keeps working offline with what it has.
   function syncPhotos() {
     var src = photoSource();
-    if (!src || !window.caches || photoSyncing) return;
+    if (!src) { photoStatus('kein Foto-Link auf diesem Gerät'); return; }
+    if (photoSyncing) return;
     photoSyncing = true;
     getJSON(photoReq(src, 'action=photos'), function (text) {
       var list;
-      try { list = JSON.parse(text).photos; } catch (e) { photoSyncing = false; return; }
-      if (!(list instanceof Array)) { photoSyncing = false; return; }
+      try { list = JSON.parse(text).photos; } catch (e) { photoSyncing = false; photoStatus('Fehler: Liste unlesbar'); return; }
+      if (!(list instanceof Array)) { photoSyncing = false; photoStatus('Fehler: ' + String(text).substring(0, 40)); return; }
       var wanted = [];
       for (var i = 0; i < list.length && wanted.length < MAX_PHOTOS; i++) {
         if (list[i] && list[i].id) wanted.push(String(list[i].id) + '_' + String(list[i].t || 0));
       }
-      caches.open(PHOTO_CACHE).then(function (cache) {
-        // drop photos that are no longer in the folder
-        var keep = [];
+      photoStore(function (ps) {
+        // drop photos that are no longer in the folder (and any saved by the older Blob version)
+        var keep = [], formatOk = load('opasUhr.photoFormat') === 'b64';
         for (var j = 0; j < photoIds.length; j++) {
-          if (wanted.indexOf(photoIds[j]) >= 0) keep.push(photoIds[j]);
-          else cache['delete']('photo/' + photoIds[j]);
+          if (formatOk && wanted.indexOf(photoIds[j]) >= 0) keep.push(photoIds[j]);
+          else ps.del(photoIds[j]);
         }
         photoIds = keep;
+        store('opasUhr.photoFormat', 'b64');
         savePhotoIds();
-        var missing = [];
+        var missing = [], failed = 0;
         for (var k = 0; k < wanted.length; k++) if (photoIds.indexOf(wanted[k]) < 0) missing.push(wanted[k]);
+        function finish() {
+          photoSyncing = false;
+          photoStatus(photoIds.length + ' von ' + wanted.length + ' Fotos gespeichert' + (failed ? ', ' + failed + ' fehlgeschlagen' : '') + (window.caches ? '' : ' (nur im Arbeitsspeicher)'));
+        }
         function next() {
-          if (!missing.length) { photoSyncing = false; return; }
+          if (!missing.length) { finish(); return; }
           var key = missing.shift();
           var id = key.substring(0, key.lastIndexOf('_'));
           getJSON(photoReq(src, 'action=photo&id=' + encodeURIComponent(id)), function (b64) {
-            var blob;
-            try { blob = base64ToBlob(String(b64).replace(/\s/g, '')); } catch (e) { next(); return; }
-            if (!blob.size) { next(); return; }
-            cache.put('photo/' + key, new Response(blob, { headers: { 'Content-Type': 'image/jpeg' } })).then(function () {
+            b64 = String(b64).replace(/\s/g, '');
+            if (b64.length < 100 || !/^[A-Za-z0-9+\/=]+$/.test(b64)) { failed++; next(); return; }
+            ps.put(key, b64).then(function () {
               photoIds.push(key);
               savePhotoIds();
               next();
-            }, next);
-          }, next);
+            }, function () { failed++; next(); });
+          }, function () { failed++; next(); });
         }
         next();
-      }, function () { photoSyncing = false; });
-    }, function () { photoSyncing = false; });
+      });
+    }, function () { photoSyncing = false; photoStatus('Fehler: Google-Skript nicht erreichbar'); });
   }
 
   function photoCfg() {
@@ -385,28 +409,28 @@
 
   // Loads the photo from the iPad's own copy into the hidden layer, then fades it in.
   function showPhoto(key, done) {
-    if (!key || !window.caches) { done(false); return; }
-    caches.open(PHOTO_CACHE).then(function (cache) { return cache.match('photo/' + key); }).then(function (res) {
-      if (!res) { done(false); return null; }
-      return res.blob().then(function (blob) {
+    if (!key) { done(false); return; }
+    photoStore(function (ps) {
+      ps.get(key).then(function (b64) {
+        if (!b64) { done(false); return; }
         var backId = photoFront === 'photoA' ? 'photoB' : 'photoA';
         var back = $(backId), front = $(photoFront);
-        if (photoUrls[backId]) URL.revokeObjectURL(photoUrls[backId]);
-        photoUrls[backId] = URL.createObjectURL(blob);
+        var url = 'data:image/jpeg;base64,' + b64;
         back.onload = function () {
           var upright = back.naturalHeight > back.naturalWidth * 1.05;
           var blur = $('photoBlur');
-          blur.style.backgroundImage = upright ? 'url(' + photoUrls[backId] + ')' : 'none';
+          blur.style.backgroundImage = upright ? 'url(' + url + ')' : 'none';
           blur.className = upright ? 'shown' : '';
           back.className = upright ? 'shown upright' : 'shown';
           front.className = '';
+          front.removeAttribute('src');
           photoFront = backId;
           done(true);
         };
         back.onerror = function () { done(false); };
-        back.src = photoUrls[backId];
-      });
-    })['catch'](function () { done(false); });
+        back.src = url;
+      })['catch'](function () { done(false); });
+    });
   }
 
   var photoOn = false;
@@ -588,7 +612,8 @@
       '<h2>Impressum</h2>' +
       '<p>Private Uhr der Familie, keine Werbung, keine Daten über die Nutzer. Die Zeiten werden aus der Ferne von der Familie eingestellt.</p>' +
       '<p class="owner">Betreut von <b>droschaparty</b> · github.com/droschaparty</p>' + contact +
-      '<p class="small">Einstellungen zuletzt geladen: ' + fetchedText + ' · Version ' + APP_VERSION + '</p>';
+      '<p class="small">Einstellungen zuletzt geladen: ' + fetchedText + ' · Version ' + APP_VERSION + '</p>' +
+      '<p class="small">Fotos: ' + esc(load(STORE_PHOTO_STATUS) || 'noch nicht abgerufen') + '</p>';
     $('help').className = '';
     clearTimeout(helpTimer);
     helpTimer = setTimeout(closeHelp, 2 * 60 * 1000);   // never leave it open: back to the clock after 2 minutes
