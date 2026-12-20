@@ -3,7 +3,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '15';            // bump together with version.txt to make the iPad reload new code
+  var APP_VERSION = '16';            // bump together with version.txt to make the iPad reload new code
   var REFRESH_MS = 10 * 60 * 1000;  // look for new settings every 10 minutes
   var STALE_MS = 24 * 60 * 60 * 1000;
   var GLOW_MINUTES = 15;
@@ -71,14 +71,15 @@
     } catch (e) { /* ignore broken copy */ }
   }
 
-  function getJSON(url, ok, fail) {
+  function getJSON(url, ok, fail, timeoutMs) {
     var xhr = new XMLHttpRequest();
     xhr.open('GET', url + (url.indexOf('?') < 0 ? '?' : '&') + 'nocache=' + new Date().getTime(), true);
-    xhr.timeout = 20000;
+    xhr.timeout = timeoutMs || 20000;
     xhr.onload = function () {
-      if (xhr.status >= 200 && xhr.status < 300) ok(xhr.responseText); else if (fail) fail();
+      if (xhr.status >= 200 && xhr.status < 300) ok(xhr.responseText); else if (fail) fail('HTTP ' + xhr.status);
     };
-    xhr.onerror = xhr.ontimeout = function () { if (fail) fail(); };
+    xhr.onerror = function () { if (fail) fail('keine Verbindung'); };
+    xhr.ontimeout = function () { if (fail) fail('Zeitüberschreitung'); };
     xhr.send();
   }
 
@@ -344,25 +345,30 @@
         photoIds = keep;
         store('opasUhr.photoFormat', 'b64');
         savePhotoIds();
-        var missing = [], failed = 0;
+        var missing = [], failed = 0, why = '';
         for (var k = 0; k < wanted.length; k++) if (photoIds.indexOf(wanted[k]) < 0) missing.push(wanted[k]);
         function finish() {
           photoSyncing = false;
-          photoStatus(photoIds.length + ' von ' + wanted.length + ' Fotos gespeichert' + (failed ? ', ' + failed + ' fehlgeschlagen' : '') + (window.caches ? '' : ' (nur im Arbeitsspeicher)'));
+          photoStatus(photoIds.length + ' von ' + wanted.length + ' Fotos gespeichert' + (failed ? ', ' + failed + ' fehlgeschlagen (' + why + ')' : '') + (window.caches ? '' : ' (nur im Arbeitsspeicher)'));
         }
         function next() {
           if (!missing.length) { finish(); return; }
           var key = missing.shift();
           var id = key.substring(0, key.lastIndexOf('_'));
           getJSON(photoReq(src, 'action=photo&id=' + encodeURIComponent(id)), function (b64) {
-            b64 = String(b64).replace(/\s/g, '');
-            if (b64.length < 100 || !/^[A-Za-z0-9+\/=]+$/.test(b64)) { failed++; next(); return; }
+            var raw = String(b64);
+            b64 = raw.replace(/\s/g, '');
+            if (b64.length < 100 || !/^[A-Za-z0-9+\/=]+$/.test(b64)) {
+              failed++;
+              why = !raw ? 'leere Antwort' : raw.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').substring(0, 80);
+              next(); return;
+            }
             ps.put(key, b64).then(function () {
               photoIds.push(key);
               savePhotoIds();
               next();
-            }, function () { failed++; next(); });
-          }, function () { failed++; next(); });
+            }, function () { failed++; why = 'Speichern ging nicht'; next(); });
+          }, function (reason) { failed++; why = reason || 'Fehler'; next(); }, 90000);
         }
         next();
       });
