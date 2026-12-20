@@ -494,6 +494,8 @@
       resetFill($('undoBtn'));
       $('doneBtn').className = currentTargetId ? 'holdBtn' : 'holdBtn idle';
       $('undoBtn').className = todaysDone(d).length ? 'holdBtn' : 'holdBtn hidden';
+      resetFill($('helpBtn'));
+      $('helpBtn').className = 'holdBtn';
     }
   }
 
@@ -550,6 +552,49 @@
   function wireButtons() {
     wireHold($('doneBtn'), function () { if (currentTargetId) markDone(currentTargetId); });
     wireHold($('undoBtn'), undoLast);
+    wireHold($('helpBtn'), openHelp);
+    $('helpClose').addEventListener('click', closeHelp, false);
+    $('helpClose').addEventListener('touchend', function (e) { e.preventDefault(); closeHelp(); }, false);
+  }
+
+  // ---------- help page (long-press "?") ----------
+  var helpTimer = null;
+  function esc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function minToText(m) { return pad(Math.floor(m / 60) % 24) + ':' + pad(m % 60); }
+  function openHelp() {
+    var s = settings || { meals: [] };
+    var day = s.day || {};
+    var win = day.mealWindowMinutes || 30;
+    var bar = day.barMinutes > 0 ? day.barMinutes : 90;
+    var rows = '';
+    for (var i = 0; i < s.meals.length; i++) {
+      var m = s.meals[i];
+      var t = toMin(m.time), nb = toMin(m.notBefore);
+      if (nb !== null && nb > t) t = nb;
+      rows += '<tr><td>' + esc(m.name) + '</td><td>' + minToText(t) + ' Uhr</td></tr>';
+    }
+    var fetched = Number(load(STORE_FETCHED) || 0);
+    var fetchedText = fetched ? (function (f) { return f.getDate() + '.' + (f.getMonth() + 1) + '. um ' + pad(f.getHours()) + ':' + pad(f.getMinutes()) + ' Uhr'; })(new Date(fetched)) : 'noch nie';
+    var contact = s.texts && s.texts.helpContact ? '<p>' + esc(s.texts.helpContact) + '</p>' : '';
+    $('helpBody').innerHTML =
+      '<h2>Was ist das?</h2>' +
+      '<p>Diese Uhr zeigt an, welche Mahlzeit als Nächstes kommt und wie lange es noch dauert. ' +
+      'Etwa ' + (bar === 90 ? 'eineinhalb Stunden' : bar + ' Minuten') + ' vor dem Essen erscheint ein Balken, der sich langsam füllt. ' +
+      'Wenn es so weit ist, erscheint das Bild der Mahlzeit. Dazwischen steht die Uhrzeit in Worten. Ab ' + esc(day.bedtime || '20:00') + ' Uhr heißt es „Guate Nacht!“.</p>' +
+      '<h2>Essenszeiten</h2><table>' + rows + '</table>' +
+      '<p class="small">„Jetzt gibt’s …“ bleibt ' + win + ' Minuten stehen.</p>' +
+      '<h2>Bedienung</h2>' +
+      '<p>Häkchen 3 Sekunden halten: Mahlzeit ist erledigt (zum Beispiel wenn auswärts gegessen wird). Pfeil 3 Sekunden halten: rückgängig.</p>' +
+      '<h2>Impressum</h2>' +
+      '<p>Private Uhr der Familie, keine Werbung, keine Daten über die Nutzer. Die Zeiten werden aus der Ferne von der Familie eingestellt.</p>' + contact +
+      '<p class="small">Einstellungen zuletzt geladen: ' + fetchedText + ' · Version ' + APP_VERSION + '</p>';
+    $('help').className = '';
+    clearTimeout(helpTimer);
+    helpTimer = setTimeout(closeHelp, 2 * 60 * 1000);   // never leave it open: back to the clock after 2 minutes
+  }
+  function closeHelp() {
+    clearTimeout(helpTimer);
+    $('help').className = 'hidden';
   }
 
   // ---------- "it's running" dot: one step per second, one lap per minute ----------

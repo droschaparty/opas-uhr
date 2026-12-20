@@ -87,7 +87,16 @@
             <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
           </button>
         </div>
+        <button type="button" id="helpBtn" class="holdBtn" aria-label="Hilfe, 3 Sekunden gedrückt halten">
+          <span class="holdFill"></span>
+          <span class="q" aria-hidden="true">?</span>
+        </button>
       </div>
+    </div>
+
+    <div id="help" class="hidden" role="dialog" aria-label="Hilfe">
+      <div id="helpBody"></div>
+      <button type="button" id="helpClose">Schließen</button>
     </div>
 
     <div id="staleDot" title="Keine neuen Daten"></div>

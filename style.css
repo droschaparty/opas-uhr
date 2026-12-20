@@ -338,3 +338,38 @@ html, body {
 .free #middle { -webkit-justify-content: center; justify-content: center; padding-top: 170px; padding-bottom: 40px; }
 .free #word { font-weight: 400; font-size: 120px; }
 .free #leadIn { display: none; }
+
+/* "?" help button: smallest of the three, far right, same 3 s hold */
+#helpBtn { width: 44px; height: 44px; margin-left: 18px; border-width: 2px; }
+#helpBtn .q { position: relative; font-size: 24px; font-weight: 700; line-height: 1; }
+
+/* Help page: covers the clock until "Schließen" or 2 minutes */
+#help {
+  position: absolute;
+  left: 0; top: 0; right: 0; bottom: 0;
+  z-index: 20;
+  box-sizing: border-box;
+  padding: 44px 64px 32px;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 23px;
+  line-height: 1.35;
+}
+#help.hidden { display: none; }
+#help h2 { margin: 18px 0 4px; font-size: 28px; }
+#help h2:first-child { margin-top: 0; }
+#help p { margin: 0 0 6px; max-width: 880px; }
+#help .small { font-size: 19px; color: var(--muted); }
+#help table { border-collapse: collapse; margin: 2px 0 6px; }
+#help td { padding: 1px 40px 1px 0; }
+#helpClose {
+  position: absolute;
+  right: 64px; bottom: 32px;
+  min-width: 180px; height: 64px;
+  border-radius: 32px;
+  border: 0;
+  background: var(--fill);
+  color: #FFFFFF;
+  font: inherit; font-size: 26px; font-weight: 700;
+  -webkit-appearance: none;
+}
