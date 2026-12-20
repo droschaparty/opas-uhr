@@ -3,7 +3,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '14';            // bump together with version.txt to make the iPad reload new code
+  var APP_VERSION = '15';            // bump together with version.txt to make the iPad reload new code
   var REFRESH_MS = 10 * 60 * 1000;  // look for new settings every 10 minutes
   var STALE_MS = 24 * 60 * 60 * 1000;
   var GLOW_MINUTES = 15;
@@ -607,13 +607,13 @@
       'Wenn es so weit ist, erscheint das Bild der Mahlzeit. Dazwischen steht die Uhrzeit in Worten. Ab ' + esc(day.bedtime || '20:00') + ' Uhr heißt es „Guate Nacht!“.</p>' +
       '<h2>Essenszeiten</h2><table>' + rows + '</table>' +
       '<p class="small">„Jetzt gibt’s …“ bleibt ' + win + ' Minuten stehen.</p>' +
+      '<p class="small">Fotos: ' + esc(load(STORE_PHOTO_STATUS) || 'noch nicht abgerufen') + '</p>' +
       '<h2>Bedienung</h2>' +
       '<p>Häkchen 3 Sekunden halten: Mahlzeit ist erledigt (zum Beispiel wenn auswärts gegessen wird). Pfeil 3 Sekunden halten: rückgängig.</p>' +
       '<h2>Impressum</h2>' +
       '<p>Private Uhr der Familie, keine Werbung, keine Daten über die Nutzer. Die Zeiten werden aus der Ferne von der Familie eingestellt.</p>' +
       '<p class="owner">Betreut von <b>droschaparty</b> · github.com/droschaparty</p>' + contact +
-      '<p class="small">Einstellungen zuletzt geladen: ' + fetchedText + ' · Version ' + APP_VERSION + '</p>' +
-      '<p class="small">Fotos: ' + esc(load(STORE_PHOTO_STATUS) || 'noch nicht abgerufen') + '</p>';
+      '<p class="small">Einstellungen zuletzt geladen: ' + fetchedText + ' · Version ' + APP_VERSION + '</p>';
     $('help').className = '';
     clearTimeout(helpTimer);
     helpTimer = setTimeout(closeHelp, 2 * 60 * 1000);   // never leave it open: back to the clock after 2 minutes
