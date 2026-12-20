@@ -586,7 +586,7 @@
       '<h2>Bedienung</h2>' +
       '<p>Häkchen 3 Sekunden halten: Mahlzeit ist erledigt (zum Beispiel wenn auswärts gegessen wird). Pfeil 3 Sekunden halten: rückgängig.</p>' +
       '<h2>Impressum</h2>' +
-      '<p>Private Uhr der Familie, keine Werbung, keine Daten über die Nutzer. Die Zeiten werden aus der Ferne von der Familie eingestellt.</p>' + contact +
+      '<p>Private Uhr der Familie, keine Werbung, keine Daten über die Nutzer. Die Zeiten werden aus der Ferne von der Familie eingestellt. Betreut von github.com/droschaparty.</p>' + contact +
       '<p class="small">Einstellungen zuletzt geladen: ' + fetchedText + ' · Version ' + APP_VERSION + '</p>';
     $('help').className = '';
     clearTimeout(helpTimer);
