@@ -375,3 +375,18 @@ html, body {
 }
 #help .owner { margin-top: 8px; font-size: 28px; }
 #help .owner b { color: var(--fill); font-size: 34px; }
+
+/* ===== Time in words is the main thing (Marvin, after watching grandpa); meal part smaller ===== */
+#timeWords { font-size: 112px; line-height: 1.02; margin-top: 6px; letter-spacing: -1px; padding-right: 330px; }
+#leadIn { font-size: 30px; }
+#word { font-size: 64px; letter-spacing: -0.5px; }
+#barRow { margin-top: 10px; }
+#track { height: 52px; border-radius: 26px; }
+#fill { border-radius: 26px; }
+#badge { width: 100px; height: 100px; border-width: 6px; margin-left: -40px; }
+#badge svg { width: 60px; height: 60px; }
+#middle { padding-bottom: 16px; }
+/* Between meals the meal part simply goes away; the time stays where it is */
+.free #timeWords { visibility: visible; }
+.free #word { display: none; }
+.free #middle { padding-top: 0; padding-bottom: 0; }
