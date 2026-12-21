@@ -92,7 +92,7 @@ html, body {
   padding-bottom: 28px;
 }
 #leadIn { margin: 0; font-size: 44px; line-height: 1.15; color: var(--muted); }
-/* The meal word itself is the progress bar: pale word, coloured part grows from the left */
+/* The meal word is always fully readable (review point 3); the bar shows how long. It turns colour when it is time. */
 #barRow {
   margin-top: 20px;
   display: -webkit-flex;
@@ -111,20 +111,7 @@ html, body {
   white-space: nowrap;
   letter-spacing: -1px;
 }
-#headline { color: var(--fg); opacity: 0.22; }
-#wordClip {
-  position: absolute;
-  left: 0; top: 0; bottom: 0;
-  width: 6%;
-  overflow: hidden;
-  -webkit-transition: width 1s;
-  transition: width 1s;
-}
-#headlineFill { color: var(--fill); }
-.now #headline { opacity: 1; }
-.now #headlineFill { color: var(--fill); }
-.nobar #headline { opacity: 1; }
-.nobar #wordClip { display: none; }
+#headline { color: var(--fg); }
 
 #track {
   -webkit-flex: 1;
@@ -310,7 +297,6 @@ html, body {
 #stage.photo #dayline { text-shadow: 0 2px 10px rgba(0,0,0,0.8); }
 #stage.photo #leadIn { display: none; }
 #stage.photo #word { font-size: 64px; text-shadow: 0 2px 12px rgba(0,0,0,0.6); }
-#stage.photo #headline { opacity: 0.55; }
 #stage.photo #barRow { margin-top: 8px; }
 #stage.photo #track { height: 48px; border-radius: 24px; }
 #stage.photo #fill { border-radius: 24px; }
@@ -390,3 +376,15 @@ html, body {
 .free #timeWords { visibility: visible; }
 .free #word { display: none; }
 .free #middle { padding-top: 0; padding-bottom: 0; }
+
+/* ===== Dementia review (version 18) ===== */
+.now #headline { color: var(--fill); }
+.theme-night #headline { color: var(--fg); }
+/* Part of the day stands out: "Montag Nachmittag" */
+#dayline { font-size: 44px; color: var(--fg); }
+#periodWord { font-weight: 700; }
+/* "gleich" / "kurz nach" on its own small line, so the main words stay as big */
+#timePre { display: none; font-size: 56px; line-height: 1.1; color: var(--muted); letter-spacing: 0; }
+/* Night: dimmer text */
+.theme-night { --fg: #8E99B8; --muted: #5D6787; }
+#timeWords.tight { font-size: 96px; }

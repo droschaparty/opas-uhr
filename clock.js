@@ -3,7 +3,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '17';            // bump together with version.txt to make the iPad reload new code
+  var APP_VERSION = '18';            // bump together with version.txt to make the iPad reload new code
   var REFRESH_MS = 10 * 60 * 1000;  // look for new settings every 10 minutes
   var STALE_MS = 24 * 60 * 60 * 1000;
   var GLOW_MINUTES = 15;
@@ -142,10 +142,10 @@
   function isDone(mealId, d) { return todaysDone(d).indexOf(mealId) >= 0; }
 
   // ---------- time in words, Austrian style, in quarter-hour steps ----------
-  // Rounds to the NEAREST quarter (Marvin's choice): from 06:53 on it already says "sieben Uhr".
+  // Never says a time that has not come yet (dementia review, point 5): within 2 minutes of a quarter the plain words,
+  // 3-7 minutes before it "gleich ...", 3-7 minutes after it "kurz nach ...". 06:53 = "gleich sieben Uhr".
   var HOUR_WORDS = ['zwölf', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf'];
-  function timeInWords(d) {
-    var quarters = Math.floor((d.getHours() * 60 + d.getMinutes() + 7.5) / 15);  // quarters since midnight, rounded
+  function quarterWords(quarters) {   // quarters since midnight -> "viertel zwölf"
     var h = Math.floor(quarters / 4) % 12;
     var q = quarters % 4;
     var next = HOUR_WORDS[(h + 1) % 12];
@@ -153,6 +153,12 @@
     if (q === 1) return 'viertel ' + next;
     if (q === 2) return 'halb ' + next;
     return 'dreiviertel ' + next;
+  }
+  function timeParts(d) {
+    var mins = d.getHours() * 60 + d.getMinutes();
+    var quarters = Math.floor((mins + 7.5) / 15);   // nearest quarter
+    var diff = mins - quarters * 15;                 // -7 .. +7
+    return { pre: diff < -2 ? 'gleich' : diff > 2 ? 'kurz nach' : '', main: quarterWords(quarters) };
   }
 
   // ---------- what to show ----------
@@ -163,7 +169,7 @@
     var dayCfg = s.day || {};
     var win = dayCfg.mealWindowMinutes || 45;
     var dayStart = toMin(dayCfg.start) || toMin('06:30');
-    var barMinutes = dayCfg.barMinutes > 0 ? dayCfg.barMinutes : 90;    // bar only shows this long before a meal (1.5 h)
+    var barMinutes = dayCfg.barMinutes > 0 ? dayCfg.barMinutes : 30;    // bar only shows this long before a meal (Marvin: 30 min)
     var bed = toMin(dayCfg.bedtime) || toMin('20:00');   // from this time on: good-night screen
     var mins = d.getHours() * 60 + d.getMinutes();
     var h = d.getHours();
@@ -182,7 +188,7 @@
     meals.sort(function (a, b) { return a.t - b.t; });
 
     var period = h < 5 ? 'night' : h < 11 ? 'morning' : h < 13 ? 'midday' : h < 17 ? 'afternoon' : 'evening';
-    if (mins >= bed) period = 'night';
+    if (mins >= bed || mins < dayStart) period = 'night';   // dark night screen until the day starts
 
     var r = { period: period, showBar: true, fillPct: 0, target: null };
     var current = null, next = null;
@@ -192,14 +198,20 @@
     }
 
     if (period === 'night') {
-      r.leadIn = T('nightLead', 'Schlafenszeit'); r.headline = T('nightWord', 'Guate Nacht!'); r.icon = 'moon'; r.showBar = false;
+      r.icon = 'moon'; r.showBar = false;
+      if (mins < dayStart) {   // after midnight: no weekday, a clear instruction
+        r.lateNight = true;
+        r.leadIn = T('lateNightLead', 'Es ist noch Nacht'); r.headline = T('lateNightWord', 'Weiterschlafen');
+      } else {
+        r.leadIn = T('nightLead', 'Schlafenszeit'); r.headline = T('nightWord', 'Guate Nacht!');
+      }
     } else if (current) {
       r.target = current;
       r.leadIn = T('now', 'Jetzt gibt\u2019s'); r.headline = current.name; r.fillPct = 100; r.icon = current.id;
     } else if (!next || next.t - mins > barMinutes) {
       // No meal in the next 1.5 hours (or none left today): no bar. The time in words takes the big spot.
       r.free = true; r.showBar = false; r.icon = null;
-      r.leadIn = ''; r.headline = timeInWords(d);
+      r.leadIn = ''; r.headline = timeParts(d).main;
     } else {
       r.target = next;
       var start = dayStart;
@@ -208,7 +220,9 @@
       var end = next.t;
       var f = end > start ? (mins - start) / (end - start) : 1;
       r.fillPct = Math.max(6, Math.round(Math.max(0, Math.min(1, f)) * 100));
-      r.leadIn = T('soon', 'Jetzt gibt\u2019s bald');
+      // Say when (review point 4): "Um halb zwölf gibt's", in the last 15 minutes "Gleich gibt's"
+      r.leadIn = (next.t - mins) <= 15 ? T('soonClose', 'Gleich gibt\u2019s')
+        : T('soonAt', 'Um {time} gibt\u2019s').replace('{time}', quarterWords(Math.round(next.t / 15)));
       r.headline = next.name;
       r.icon = next.id;
       r.minsLeft = next.t - mins;
@@ -254,10 +268,11 @@
       }
     }
 
-    r.dayWord = DAYS[d.getDay()];
+    if (period === 'night') { r.apptText = ''; r.apptIsMessage = false; }   // no dates or messages at night
+    r.dayWord = r.lateNight ? 'mitten in der' : DAYS[d.getDay()];
     r.periodWord = (period === 'morning' && h < 9) ? PERIOD_WORDS.early : PERIOD_WORDS[period];
     r.timeText = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ' Uhr';
-    r.dateText = DAYS[d.getDay()] + ', ' + d.getDate() + '. ' + MONTHS[d.getMonth()];
+    r.dateText = d.getDate() + '. ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear();   // weekday is already in the top line
     r.hourDeg = (d.getHours() % 12) * 30 + d.getMinutes() * 0.5;
     return r;
   }
@@ -489,17 +504,20 @@
 
     setText('dayWord', r.dayWord);
     setText('periodWord', r.periodWord);
-    setText('timeWords', timeInWords(d));
+    var tp = timeParts(d);
+    setText('timePre', tp.pre);
+    $('timePre').style.display = tp.pre ? 'block' : 'none';
+    setText('timeMain', tp.main);
+    var twc = (tp.pre && tp.main.length > 12) ? 'tight' : '';   // three lines: a bit smaller so the meal part still fits
+    if ($('timeWords').className !== twc) $('timeWords').className = twc;
     setText('leadIn', r.leadIn);
     setText('headline', r.headline);
-    setText('headlineFill', r.headline);
     setText('timeText', r.timeText);
     setText('dateText', r.dateText);
     setText('apptText', r.apptText);
     var ac = r.apptIsMessage ? 'message' : '';
     if ($('apptText').className !== ac) $('apptText').className = ac;
 
-    $('wordClip').style.width = r.fillPct + '%';
     $('fill').style.width = r.fillPct + '%';
 
     // Last 15 minutes before a meal: the empty circle starts to glow, stronger as it gets closer
@@ -595,7 +613,7 @@
     var s = settings || { meals: [] };
     var day = s.day || {};
     var win = day.mealWindowMinutes || 30;
-    var bar = day.barMinutes > 0 ? day.barMinutes : 90;
+    var bar = day.barMinutes > 0 ? day.barMinutes : 30;
     var rows = '';
     for (var i = 0; i < s.meals.length; i++) {
       var m = s.meals[i];
@@ -631,7 +649,8 @@
 
   // ---------- "it's running" dot: one step per second, one lap per minute ----------
   function tick() {
-    var sec = new Date().getSeconds();
+    // Moves only while there is a meal Oma might mark (review point 9); otherwise it rests at the top
+    var sec = currentTargetId ? new Date().getSeconds() : 0;
     $('orbitDot').setAttribute('transform', 'rotate(' + (sec * 6) + ' 42 42)');
   }
 
